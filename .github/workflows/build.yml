@@ -1,0 +1,30 @@
+name: Build APK
+on: [push, workflow_dispatch]
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Fix file names
+        run: |
+          if [ -f "main (1).py" ]; then mv "main (1).py" main.py; fi
+          if [ -f "buildozer (1).spec" ]; then mv "buildozer (1).spec" buildozer.spec; fi
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool libtool-bin pkg-config zlib1g-dev libncurses-dev libffi-dev libssl-dev cmake zip unzip
+          pip install buildozer cython==0.29.36 setuptools
+      - name: Build
+        run: buildozer -v android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: bin/*.apk
